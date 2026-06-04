@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tienda CRUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f4ef;
+      --surface: #ffffff;
+      --accent: #2d5016;
+      --accent2: #7ab648;
+      --text: #1a1a1a;
+      --muted: #6b6b6b;
+      --border: #e0dbd0;
+      --danger: #c0392b;
+      --warning: #e67e22;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--accent);
+      color: white;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+      font-weight: 400;
+    }
+
+    header span {
+      font-size: 0.85rem;
+      opacity: 0.7;
+      margin-left: auto;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .status-dot.connected { background: var(--accent2); }
+
+    main {
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 0.6rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent2);
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .btn {
+      padding: 0.6rem 1.4rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:hover { opacity: 0.85; }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-success { background: var(--accent2); color: white; }
+    .btn-danger { background: var(--danger); color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+    .btn-edit { background: var(--warning); color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+    .btn-cancel { background: var(--border); color: var(--text); }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: #e8f5d9;
+      color: var(--accent);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--accent);
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--danger); }
+
+    #modo-editar { display: none; }
+    #modo-editar.visible { display: block; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Tienda CRUD</h1>
+  <span><span class="status-dot" id="dot"></span><span id="status-text">Conectando...</span></span>
+</header>
+
+<main>
+
+  <div class="card">
+    <h2>Agregar Producto</h2>
+    <div class="form-grid">
+      <div>
+        <label>Nombre</label>
+        <input type="text" id="nombre" placeholder="Ej. Café Americano">
+      </div>
+      <div>
+        <label>Categoría</label>
+        <input type="text" id="categoria" placeholder="Ej. Bebidas">
+      </div>
+      <div>
+        <label>Precio ($)</label>
+        <input type="number" id="precio" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div>
+        <label>Stock (unidades)</label>
+        <input type="number" id="stock" placeholder="0" min="0">
+      </div>
+      <div class="full">
+        <label>Descripción (opcional)</label>
+        <input type="text" id="descripcion" placeholder="Breve descripción del producto">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="crearProducto()">+ Agregar</button>
+    </div>
+  </div>
+
+  <div class="card" id="modo-editar">
+    <h2>✏️ Editar Producto</h2>
+    <div class="form-grid">
+      <div>
+        <label>Nombre</label>
+        <input type="text" id="e-nombre">
+      </div>
+      <div>
+        <label>Categoría</label>
+        <input type="text" id="e-categoria">
+      </div>
+      <div>
+        <label>Precio ($)</label>
+        <input type="number" id="e-precio" min="0" step="0.01">
+      </div>
+      <div>
+        <label>Stock</label>
+        <input type="number" id="e-stock" min="0">
+      </div>
+      <div class="full">
+        <label>Descripción</label>
+        <input type="text" id="e-descripcion">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-success" onclick="guardarEdicion()">💾 Guardar Cambios</button>
+      <button class="btn btn-cancel" onclick="cancelarEdicion()">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Lista de Productos</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Precio</th>
+          <th>Stock</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body">
+        <tr><td colspan="5" class="empty">Cargando productos...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = '/api/productos';
+  let editandoId = null;
+
+  async function cargarProductos() {
+    try {
+      const res = await fetch(API);
+      const productos = await res.json();
+      const tbody = document.getElementById('tabla-body');
+
+      if (!productos.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay productos. ¡Agrega el primero!</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = productos.map(p => `
+        <tr>
+          <td><strong>${p.nombre}</strong>${p.descripcion ? `<br><small style="color:var(--muted)">${p.descripcion}</small>` : ''}</td>
+          <td><span class="badge">${p.categoria}</span></td>
+          <td>$${parseFloat(p.precio).toFixed(2)}</td>
+          <td>${p.stock}</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn btn-edit" onclick="abrirEdicion('${p._id}','${p.nombre}','${p.categoria}',${p.precio},${p.stock},'${p.descripcion||''}')">Editar</button>
+            <button class="btn btn-danger" onclick="eliminar('${p._id}')">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('dot').classList.add('connected');
+      document.getElementById('status-text').textContent = 'Conectado a Atlas';
+    } catch(e) {
+      document.getElementById('status-text').textContent = 'Sin conexión';
+      toast('Error al cargar productos', true);
+    }
+  }
+
+  async function crearProducto() {
+    const nombre = document.getElementById('nombre').value.trim();
+    const categoria = document.getElementById('categoria').value.trim();
+    const precio = parseFloat(document.getElementById('precio').value);
+    const stock = parseInt(document.getElementById('stock').value) || 0;
+    const descripcion = document.getElementById('descripcion').value.trim();
+
+    if (!nombre || !categoria || isNaN(precio)) {
+      toast('Nombre, categoría y precio son obligatorios', true);
+      return;
+    }
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, categoria, precio, stock, descripcion })
+      });
+
+      if (!res.ok) throw new Error();
+      ['nombre','categoria','precio','stock','descripcion'].forEach(id => document.getElementById(id).value = '');
+      toast('Producto agregado ✓');
+      cargarProductos();
+    } catch(e) {
+      toast('Error al agregar producto', true);
+    }
+  }
+
+  function abrirEdicion(id, nombre, categoria, precio, stock, descripcion) {
+    editandoId = id;
+    document.getElementById('e-nombre').value = nombre;
+    document.getElementById('e-categoria').value = categoria;
+    document.getElementById('e-precio').value = precio;
+    document.getElementById('e-stock').value = stock;
+    document.getElementById('e-descripcion').value = descripcion;
+    document.getElementById('modo-editar').classList.add('visible');
+    document.getElementById('modo-editar').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function cancelarEdicion() {
+    editandoId = null;
+    document.getElementById('modo-editar').classList.remove('visible');
+  }
+
+  async function guardarEdicion() {
+    const datos = {
+      nombre: document.getElementById('e-nombre').value.trim(),
+      categoria: document.getElementById('e-categoria').value.trim(),
+      precio: parseFloat(document.getElementById('e-precio').value),
+      stock: parseInt(document.getElementById('e-stock').value) || 0,
+      descripcion: document.getElementById('e-descripcion').value.trim()
+    };
+
+    try {
+      const res = await fetch(`${API}/${editandoId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      });
+      if (!res.ok) throw new Error();
+      cancelarEdicion();
+      toast('Producto actualizado ✓');
+      cargarProductos();
+    } catch(e) {
+      toast('Error al actualizar', true);
+    }
+  }
+
+  async function eliminar(id) {
+    if (!confirm('¿Seguro que quieres eliminar este producto?')) return;
+    try {
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      toast('Producto eliminado');
+      cargarProductos();
+    } catch(e) {
+      toast('Error al eliminar', true);
+    }
+  }
+
+  function toast(msg, error = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (error ? ' error' : '');
+    setTimeout(() => el.className = 'toast', 3000);
+  }
+
+  cargarProductos();
+</script>
+</body>
+</html>
